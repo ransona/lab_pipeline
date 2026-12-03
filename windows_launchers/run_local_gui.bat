@@ -9,6 +9,7 @@ for %%I in ("%LAUNCHER_DIR%..") do set "REPO_ROOT=%%~fI"
 set "APP_PATH=%REPO_ROOT%\apps\local_run.py"
 set "PYTHON_EXE="
 set "ACTIVATE_BAT="
+set "LOCAL_VENV_FALLBACK="
 set "QT_PLUGIN_ROOT="
 set "QT_PLATFORM_ROOT="
 
@@ -17,6 +18,11 @@ if exist "%USERPROFILE%\miniconda3\envs\lab_pipeline\python.exe" set "PYTHON_EXE
 if not defined PYTHON_EXE if exist "%USERPROFILE%\anaconda3\envs\lab_pipeline\python.exe" set "PYTHON_EXE=%USERPROFILE%\anaconda3\envs\lab_pipeline\python.exe"
 if not defined PYTHON_EXE if exist "%USERPROFILE%\mambaforge\envs\lab_pipeline\python.exe" set "PYTHON_EXE=%USERPROFILE%\mambaforge\envs\lab_pipeline\python.exe"
 if not defined PYTHON_EXE if exist "%USERPROFILE%\miniforge3\envs\lab_pipeline\python.exe" set "PYTHON_EXE=%USERPROFILE%\miniforge3\envs\lab_pipeline\python.exe"
+if not defined PYTHON_EXE if exist "%USERPROFILE%\anaconda3\envs\suite2p_lab\python.exe" set "PYTHON_EXE=%USERPROFILE%\anaconda3\envs\suite2p_lab\python.exe"
+if not defined PYTHON_EXE if exist "%USERPROFILE%\anaconda3\envs\suite2p_lab\Scripts\python.exe" (
+    set "PYTHON_EXE=%USERPROFILE%\anaconda3\envs\suite2p_lab\Scripts\python.exe"
+    set "LOCAL_VENV_FALLBACK=1"
+)
 
 if not defined PYTHON_EXE (
     echo Could not find python.exe for the lab_pipeline conda env.
@@ -36,7 +42,7 @@ if defined QT_PLUGIN_ROOT (
     set "QT_PLUGIN_PATH=%QT_PLUGIN_ROOT%"
     if exist "%QT_PLUGIN_ROOT%\platforms" set "QT_QPA_PLATFORM_PLUGIN_PATH=%QT_PLUGIN_ROOT%\platforms"
 )
-if exist "%PYTHON_DIR%..\..\Scripts\activate.bat" set "ACTIVATE_BAT=%PYTHON_DIR%..\..\Scripts\activate.bat"
+if not defined LOCAL_VENV_FALLBACK if exist "%PYTHON_DIR%..\..\Scripts\activate.bat" set "ACTIVATE_BAT=%PYTHON_DIR%..\..\Scripts\activate.bat"
 
 if not exist "%APP_PATH%" (
     echo Could not find local_run.py at:

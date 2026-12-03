@@ -408,6 +408,20 @@ def _suite2p_cmd_for_work_unit(
         launcher_args.append("--remove-ch2-bins")
 
     if _is_local_mode_config(queued_command['config']) and os.name == 'nt':
+        local_python_candidates = (
+            Path.home() / 'anaconda3' / 'envs' / suite2p_env / 'python.exe',
+            Path.home() / 'anaconda3' / 'envs' / suite2p_env / 'Scripts' / 'python.exe',
+            Path.home() / 'miniforge3' / 'envs' / suite2p_env / 'python.exe',
+            Path.home() / 'miniforge3' / 'envs' / suite2p_env / 'Scripts' / 'python.exe',
+        )
+        for local_python in local_python_candidates:
+            if local_python.is_file():
+                return [
+                    str(local_python),
+                    '-u',
+                    launcher,
+                    *launcher_args,
+                ]
         return [
             _conda_executable(),
             'run',

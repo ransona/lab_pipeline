@@ -22,7 +22,11 @@ import numpy as np
 
 
 NUMPY1_ENV = os.environ.get("LAB_PIPELINE_NUMPY1_ENV", "numpy1.x")
-CONDA_RUN = os.environ.get("LAB_PIPELINE_CONDA_RUN", "/opt/scripts/conda-run.sh")
+if os.name == "nt":
+    _default_conda_run = str(Path.home() / "miniforge3" / "Scripts" / "conda.exe")
+else:
+    _default_conda_run = "/opt/scripts/conda-run.sh"
+CONDA_RUN = os.environ.get("LAB_PIPELINE_CONDA_RUN", _default_conda_run)
 SUITE2P_OBJECT_FILENAMES = {
     "ops.npy",
     "stat.npy",

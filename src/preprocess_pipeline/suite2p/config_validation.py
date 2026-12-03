@@ -88,6 +88,18 @@ def _conda_env_exists(env_name):
     for env_path in payload.get("envs", []):
         if Path(env_path).name == env_name:
             return True
+    # Local Windows installs may use a Python environment prefix created by
+    # uv/venv rather than a Conda-managed prefix.  The Windows launcher can
+    # execute that interpreter directly, so accept the conventional Anaconda
+    # location when it contains a usable Python executable.
+    if os.name == "nt":
+        local_candidates = (
+            Path.home() / "anaconda3" / "envs" / env_name / "python.exe",
+            Path.home() / "anaconda3" / "envs" / env_name / "Scripts" / "python.exe",
+            Path.home() / "miniforge3" / "envs" / env_name / "python.exe",
+            Path.home() / "miniforge3" / "envs" / env_name / "Scripts" / "python.exe",
+        )
+        return any(candidate.is_file() for candidate in local_candidates)
     return False
 
 

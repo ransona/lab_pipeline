@@ -19,6 +19,18 @@ DEFAULT_PROCESSED_ROOT = r"F:\Local_Repository_Processed"
 DEFAULT_NAS_ROOT = r"\\ar-lab-nas1\DataServer\Remote_Repository"
 DEFAULT_S2P_CONFIG_ROOT = r"F:\s2p_ops"
 DEFAULT_SUITE2P_ENV = "suite2p_lab"
+SETTINGS_ORGANIZATION = "RansonLab"
+SETTINGS_APPLICATION = "LabPipeline"
+
+
+def _local_run_setting_definitions():
+    return (
+        ("local_raw_repository_root", DEFAULT_RAW_ROOT),
+        ("local_processed_repository_root", DEFAULT_PROCESSED_ROOT),
+        ("local_nas_repository_root", DEFAULT_NAS_ROOT),
+        ("suite2p_config_root", DEFAULT_S2P_CONFIG_ROOT),
+        ("suite2p_env", DEFAULT_SUITE2P_ENV),
+    )
 
 
 def _retinotopy_processed_root(configured_root: str, user: str | None = None) -> str:
@@ -178,13 +190,45 @@ class CommandRunner(QtCore.QObject):
 class LocalRunWindow(QtWidgets.QMainWindow):
     def __init__(self):
         super().__init__()
+        self.settings = QtCore.QSettings(SETTINGS_ORGANIZATION, SETTINGS_APPLICATION)
         self.runner = CommandRunner(self)
         self.runner.output.connect(self._append_output)
         self.runner.failed_to_start.connect(self._append_output)
         self.setWindowTitle("Local Pipeline Run")
         self._build_ui()
+        self._load_persisted_settings()
         self._refresh_users()
         self._refresh_exp_id()
+
+    def _setting_widgets(self):
+        return (
+            ("local_raw_repository_root", self.raw_root_edit),
+            ("local_processed_repository_root", self.processed_root_edit),
+            ("local_nas_repository_root", self.nas_root_edit),
+            ("suite2p_config_root", self.config_root_edit),
+            ("suite2p_env", self.suite2p_env_edit),
+        )
+
+    def _load_persisted_settings(self):
+        defaults = dict(_local_run_setting_definitions())
+        for key, widget in self._setting_widgets():
+            value = self.settings.value(key, defaults[key], type=str)
+            widget.setText(value or defaults[key])
+            widget.textChanged.connect(
+                lambda text, setting_key=key: self._save_setting(setting_key, text)
+            )
+
+    def _save_setting(self, key: str, value: str):
+        self.settings.setValue(key, value)
+        self.settings.sync()
+
+    def _save_persisted_settings(self):
+        for key, widget in self._setting_widgets():
+            self._save_setting(key, widget.text())
+
+    def closeEvent(self, event):
+        self._save_persisted_settings()
+        super().closeEvent(event)
 
     def _build_ui(self):
         central = QtWidgets.QWidget()
