@@ -474,7 +474,38 @@ class LocalRunWindow(QtWidgets.QMainWindow):
             args = ["run", "--no-capture-output", "--name", env_name, "python", "-m", "suite2p"]
 
         self._append_output("[launch detached] " + " ".join([program, *args]) + "\n")
-        started = QtCore.QProcess.startDetached(program, args, str(APP_ROOT.parent))
+        # The local GUI itself configures Qt for the lab_pipeline environment.
+        # A detached Suite2p process must not inherit those plugin paths: Qt may
+        # then load the lab_pipeline plugins with Suite2p's Qt DLLs and fail
+        # with "no Qt platform plugin could be initialized".  Give the child a
+        # clean environment with Suite2p's own Qt locations instead.
+        suite2p_process = QtCore.QProcess(self)
+        process_environment = QtCore.QProcessEnvironment.systemEnvironment()
+        for variable in ("QT_PLUGIN_PATH", "QT_QPA_PLATFORM_PLUGIN_PATH", "QT_QPA_PLATFORM"):
+            process_environment.remove(variable)
+        if env_python is not None:
+            env_root = env_python.parent
+            qt_root = env_root / "Lib" / "site-packages" / "PyQt6" / "Qt6"
+            qt_plugins = qt_root / "plugins"
+            qt_bin = qt_root / "bin"
+            if qt_plugins.is_dir():
+                process_environment.insert("QT_PLUGIN_PATH", str(qt_plugins))
+                process_environment.insert("QT_QPA_PLATFORM_PLUGIN_PATH", str(qt_plugins / "platforms"))
+            process_environment.insert(
+                "PATH",
+                ";".join(
+                    str(path)
+                    for path in (qt_bin, env_root, env_root / "Library" / "bin", env_root / "Scripts")
+                    if path.is_dir()
+                )
+                + ";"
+                + process_environment.value("PATH", ""),
+            )
+        suite2p_process.setProcessEnvironment(process_environment)
+        suite2p_process.setProgram(program)
+        suite2p_process.setArguments(args)
+        suite2p_process.setWorkingDirectory(str(APP_ROOT.parent))
+        started = suite2p_process.startDetached()
         if not started:
             QtWidgets.QMessageBox.critical(
                 self,
